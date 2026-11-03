@@ -20,6 +20,15 @@
 # Limitation: launchd jobs have no controlling terminal, so a command that
 # needs live interactive input (e.g. a typed password) will hang. Use SSH
 # key auth for anything run through lan-run.
+#
+# Run-once guard: `launchctl submit` tells launchd to KEEP the job alive, so it
+# restarts the job every time it exits, even on success. launchd waits at least
+# 10 s between starts (ThrottleInterval), and the poll loop below only sees "no
+# process" during that wait. A command that takes longer than 10 s therefore
+# restarts with no gap, the poll never sees it finish, and the command runs again
+# and again until the 20-minute ceiling. On 2026-11-03 a 13 s awning override ran
+# 11 times (11 Telegram messages). So the wrapper marks itself started and a
+# restart exits at once, and the poll treats a written status file as "done".
 set -uo pipefail
 
 if [ "$#" -eq 0 ]; then
@@ -31,6 +40,8 @@ label="$LAN_RUN_LABEL_PREFIX.lanrun.$$.$(date +%s)"
 outfile=$(mktemp)
 statusfile=$(mktemp)
 wrapper=$(mktemp)
+# Path only (-u): the wrapper creates it on its first start; its existence marks "already ran".
+startedfile=$(mktemp -u)
 
 # Always remove the launchd job and the temp files -- the wrapper holds a copy of
 # the full exported environment (secrets included), so it must not outlive the run,
@@ -38,7 +49,7 @@ wrapper=$(mktemp)
 # shellcheck disable=SC2329 # invoked through the EXIT trap below
 cleanup() {
   launchctl remove "$label" 2>/dev/null || true
-  rm -f "$outfile" "$statusfile" "$wrapper"
+  rm -f "$outfile" "$statusfile" "$wrapper" "$startedfile"
 }
 trap cleanup EXIT
 trap 'exit 130' INT
@@ -46,6 +57,9 @@ trap 'exit 143' TERM
 
 {
   printf '#!/bin/sh\n'
+  # Run once: launchd restarts a submitted job after every exit (see header).
+  printf '[ -e %q ] && exit 0\n' "$startedfile"
+  printf ': > %q\n' "$startedfile"
   printf 'cd %q || exit 1\n' "$PWD"
   # Forward the calling shell's exported environment into the job --
   # launchd jobs do NOT inherit it otherwise (confirmed separately: this
@@ -75,10 +89,16 @@ chmod +x "$wrapper"
 
 launchctl submit -l "$label" -o "$outfile" -e "$outfile" -- "$wrapper" >/dev/null
 
-# Poll until the job is no longer listed as running. Long ceiling (~20 min)
-# since a real deploy can take a while (package downloads, remote work).
+# Poll until the command has finished. Long ceiling (~20 min) since a real deploy
+# can take a while (package downloads, remote work). The status file is the real
+# signal (the wrapper writes it last); "not listed" / "no process" are fallbacks for
+# a wrapper that died before writing it.
 finished=false
 for _ in $(seq 1 1200); do
+  if [ -s "$statusfile" ]; then
+    finished=true
+    break
+  fi
   line=$(launchctl list 2>/dev/null | awk -v l="$label" '$3==l')
   if [ -z "$line" ]; then
     finished=true
