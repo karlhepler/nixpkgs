@@ -293,7 +293,13 @@ in {
       # Session chooser on prefix+L
       # We intentionally don't use L for resize-pane-right like the other resize bindings
       # ========================================================================
-      bind-key -N "Choose session" L choose-tree -s
+      #
+      # choose-tree's default template wraps the picked name in single quotes
+      # (switch-client -Zt '%%'), so a session name with an apostrophe ("Who's Out
+      # Post") breaks the command. Double quotes + %%% (which escapes the characters
+      # special inside double quotes) work for any name. Same fix for prefix+w.
+      bind-key -N "Choose session" L choose-tree -s 'switch-client -Zt "%%%"'
+      bind-key -N "Choose window" w choose-tree -Zw 'switch-client -Zt "%%%"'
 
       # ========================================================================
       # Split and session bindings (prefix table)
