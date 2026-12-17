@@ -236,21 +236,32 @@ backup_preserved_files() {
     local backup_dir="/tmp/git-kill-preserve-$$"
     local backed_up=0
 
-    for pattern in "${PRESERVE_PATTERNS[@]}"; do
-        local files
-        files=$(find . -name "$pattern" -type f 2>/dev/null || true)
+    status "Backing up preserved files..."
 
-        while IFS= read -r file; do
-            if [ -n "$file" ] && [ -f "$file" ]; then
-                local rel_path="${file#./}"
-                local file_backup_dir
-                file_backup_dir="$backup_dir/$(dirname "$rel_path")"
-                mkdir -p "$file_backup_dir"
-                cp "$file" "$backup_dir/$rel_path"
-                backed_up=$((backed_up + 1))
-            fi
-        done <<< "$files"
+    # One pass over the tree for all patterns. Skips .git and node_modules:
+    # in a big monorepo, walking them is what made this step look hung.
+    local name_args=()
+    for pattern in "${PRESERVE_PATTERNS[@]}"; do
+        if [ "${#name_args[@]}" -gt 0 ]; then
+            name_args+=(-o)
+        fi
+        name_args+=(-name "$pattern")
     done
+
+    local files
+    files=$(find . \( -name .git -o -name node_modules \) -prune -o \
+        -type f \( "${name_args[@]}" \) -print 2>/dev/null || true)
+
+    while IFS= read -r file; do
+        if [ -n "$file" ] && [ -f "$file" ]; then
+            local rel_path="${file#./}"
+            local file_backup_dir
+            file_backup_dir="$backup_dir/$(dirname "$rel_path")"
+            mkdir -p "$file_backup_dir"
+            cp "$file" "$backup_dir/$rel_path"
+            backed_up=$((backed_up + 1))
+        fi
+    done <<< "$files"
 
     if [ "$backed_up" -gt 0 ]; then
         status "Backed up $backed_up preserved file(s)"

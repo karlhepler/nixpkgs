@@ -254,6 +254,24 @@ class GitKillTest(RepoCase):
         self.assertTrue(os.path.exists(os.path.join(self.repo, ".envrc")))
         self.assertFalse(os.path.exists(os.path.join(self.repo, "junk.txt")))
 
+    def test_keeps_preserved_files_in_subfolders_and_skips_node_modules(self):
+        sub = os.path.join(self.repo, "pkg", "deep")
+        os.makedirs(sub)
+        with open(os.path.join(sub, "user.nix"), "w") as f:
+            f.write("{ }\n")
+        with open(os.path.join(self.repo, "overconfig.nix"), "w") as f:
+            f.write("{ }\n")
+        nm = os.path.join(self.repo, "node_modules", "x")
+        os.makedirs(nm)
+        with open(os.path.join(nm, ".envrc"), "w") as f:
+            f.write("export B=2\n")
+        r = self.run_script("git-kill.bash", "--auto-confirm")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertTrue(os.path.exists(os.path.join(sub, "user.nix")))
+        self.assertTrue(os.path.exists(os.path.join(self.repo, "overconfig.nix")))
+        self.assertIn("Backing up preserved files", r.stdout)
+        self.assertIn("Backed up 2 preserved file(s)", r.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
