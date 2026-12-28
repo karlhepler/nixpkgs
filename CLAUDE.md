@@ -103,6 +103,7 @@ This repository (`~/.config/nixpkgs`) is the **single source of truth** for syst
 - **`~/.claude/settings.json` keys** (`model`, `effortLevel`, `tui`) — merged in by an activation script; keys it doesn't own are left untouched, and the keys it does own are reset on every `hms`.
 - **`~/.claude/CLAUDE.md`** — from `modules/claude-code/claude-memory.md`.
 - **`~/.claude/skills/<name>/SKILL.md`** — from `modules/claude-code/*-skill.md` (`decision-protocol`, `git-sync`).
+- **`~/.claude/skills/marketing/`** — from `modules/claude-code/marketing/`, a whole folder (`SKILL.md`, `references/`, `scripts/`): the marketing expert for the owner's iOS and macOS apps. It keeps what it learns outside Nix: in each app's repo under `marketing/`, and across apps in `~/.config/marketing/`.
 
 To change any of these, edit the source file here and run `hms`; never edit the deployed copy. Anything new for Claude Code is written fresh under `modules/claude-code/`, sized and reasoned about on its own terms. An earlier, much larger Claude module (agents, hooks, kanban, claudit) was removed in full; it lives only in git history and must not be revived or copied from.
 

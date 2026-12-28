@@ -26,6 +26,9 @@
     gh
     pinact  # Pin GitHub Actions workflow references to immutable commit SHAs
 
+    # === App Store ===
+    asccli  # `asc`, App Store Connect's API: sales, analytics, reviews (NOT pkgs.asc, a strategy game)
+
     # === Security & Secrets Management ===
     _1password-cli  # 1Password command-line tool
 

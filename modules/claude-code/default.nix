@@ -60,4 +60,8 @@ in {
   home.file.".claude/CLAUDE.md".source = ./claude-memory.md;
   home.file.".claude/skills/decision-protocol/SKILL.md".source = ./decision-protocol-skill.md;
   home.file.".claude/skills/git-sync/SKILL.md".source = ./git-sync-skill.md;
+  # marketing is a whole folder (SKILL.md, references/, scripts/), linked as one directory.
+  # What it learns is never written here: per app in that app's repo (marketing/), across
+  # apps in ~/.config/marketing/, neither managed by Nix.
+  home.file.".claude/skills/marketing".source = ./marketing;
 }
