@@ -64,4 +64,7 @@ in {
   # What it learns is never written here: per app in that app's repo (marketing/), across
   # apps in ~/.config/marketing/, neither managed by Nix.
   home.file.".claude/skills/marketing".source = ./marketing;
+  # new-game is a whole folder too, with the starter repo it copies (template/). What is private to
+  # the owner (team, device ids) is ~/.config/new-game/settings.json, written by overconfig.nix.
+  home.file.".claude/skills/new-game".source = ./new-game;
 }

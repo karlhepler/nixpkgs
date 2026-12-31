@@ -1,0 +1,31 @@
+#!/bin/bash
+# Builds the game and puts it on what it's for ({{DEVICES}}): the owner always has the latest to play with. It installs and doesn't open it
+# (on a Mac it goes in ~/Applications). Signed in as Xcode is, with the team's general profile till the game needs something of its own (iCloud).
+#   scripts/install
+# To open it from here, and see it (some seconds later):
+#   xcrun devicectl device process launch --device ID {{BUNDLE}}
+#   xcrun devicectl device capture screenshot --device ID --destination FILE.png
+set -euo pipefail
+[ "${HEAVY_HELD:-}" = 1 ] || exec "$(dirname "$0")/heavy" "$0" "$@"
+cd "$(dirname "$0")/.."
+devices=({{DEVICE_IDS}}) mac={{MAC}}
+build="${TMPDIR:-/tmp}/{{FOLDER}}-build/Debug"
+mkdir -p "$build"
+app() { # destination
+    nice xcodebuild -project App/{{MODULE}}.xcodeproj -scheme {{MODULE}} -configuration Debug -destination "$1" -derivedDataPath "$build" \
+        -allowProvisioningUpdates build > "$build.log" 2>&1 || { grep -E "error:" "$build.log" | sort -u | head -20; echo "BUILD FAILED ($build.log)"; exit 1; }
+}
+missed=0
+if [ ${#devices[@]} -gt 0 ]; then
+    app "generic/platform=iOS"
+    for device in "${devices[@]}"; do
+        if xcrun devicectl device install app --device "$device" "$build/Build/Products/Debug-iphoneos/{{MODULE}}.app" > "$build.install.log" 2>&1; then echo "Installed on $device"
+        else grep -m3 -i error "$build.install.log" || true; echo "NOT INSTALLED ON $device: is it unlocked, and on this Wi-Fi or plugged in?"; missed=1; fi
+    done
+fi
+if [ $mac = yes ]; then
+    app "platform=macOS"
+    mkdir -p "$HOME/Applications"
+    ditto "$build/Build/Products/Debug/{{MODULE}}.app" "$HOME/Applications/{{MODULE}}.app" && echo "Installed in ~/Applications"
+fi
+exit $missed

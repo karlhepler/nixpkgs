@@ -1,0 +1,15 @@
+#!/bin/bash
+# Apple's own guides for Claude, out of this Mac's Xcode, into .claude/skills (not in git: they belong to the Xcode that made them). Run it once,
+# and again after every Xcode update: that is how this repo keeps up with Apple. It lists the rest, to add by name.
+#   scripts/apple-skills [NAME...]
+set -euo pipefail
+cd "$(dirname "$0")/.."
+from=$(mktemp -d); trap 'rm -rf "$from"' EXIT
+xcrun agent skills export "$from" > /dev/null
+[ $# -gt 0 ] || set -- $(cd "$from" && ls -d swiftui-* app-resizability device-interaction modernize-tests xctrace 2>/dev/null)
+mkdir -p .claude/skills; touch .claude/skills/.gitignore
+while read -r old; do old="${old%/}"; [ -z "$old" ] || rm -rf ".claude/skills/${old:?}"; done < .claude/skills/.gitignore
+: > .claude/skills/.gitignore
+for name in "$@"; do cp -R "$from/$name" .claude/skills/; echo "$name/" >> .claude/skills/.gitignore; done
+echo "$(xcodebuild -version | head -1): $*"
+echo "Also there: $(cd "$from" && ls | grep -vxF "$(printf '%s\n' "$@")" | tr '\n' ' ')"

@@ -104,6 +104,11 @@ This repository (`~/.config/nixpkgs`) is the **single source of truth** for syst
 - **`~/.claude/CLAUDE.md`** — from `modules/claude-code/claude-memory.md`.
 - **`~/.claude/skills/<name>/SKILL.md`** — from `modules/claude-code/*-skill.md` (`decision-protocol`, `git-sync`).
 - **`~/.claude/skills/marketing/`** — from `modules/claude-code/marketing/`, a whole folder (`SKILL.md`, `references/`, `scripts/`): the marketing expert for the owner's iOS and macOS apps. It keeps what it learns outside Nix: in each app's repo under `marketing/`, and across apps in `~/.config/marketing/`.
+- **`~/.claude/skills/new-game/`** — from `modules/claude-code/new-game/`, a whole folder (`SKILL.md`, `references/`, `scripts/`, `template/`): starts a new game's repo from a name and a prototype link, and carries it to the App Store. Its private values (signing team, device ids) are in `~/.config/new-game/settings.json`, written by `overconfig.nix`.
+
+**When the owner asks for "a skill" (or "some sort of skill"), they mean a global one**: its source saved here under `modules/claude-code/`, linked in `modules/claude-code/default.nix`, and installed by `hms`, so it works in every project. Not a project skill in some repo's `.claude/skills/`, and not a file written straight into `~/.claude/skills/`, unless they say so.
+
+**This repository is public on GitHub.** Nothing private goes in a skill or any other tracked file: no keys, account, team or device ids, email addresses, or private quotes. A skill that needs such a value reads it from a file written by `overconfig.nix`, which git doesn't see. Secrets stay out of `home.file` too: what it writes is readable in the Nix store.
 
 To change any of these, edit the source file here and run `hms`; never edit the deployed copy. Anything new for Claude Code is written fresh under `modules/claude-code/`, sized and reasoned about on its own terms. An earlier, much larger Claude module (agents, hooks, kanban, claudit) was removed in full; it lives only in git history and must not be revived or copied from.
 

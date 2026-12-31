@@ -1,0 +1,10 @@
+.build/
+.swiftpm/
+xcuserdata/
+DerivedData/
+.DS_Store
+.claude/worktrees/
+.claude/settings.local.json
+.direnv/
+.wrangler/
+__pycache__/
